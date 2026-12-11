@@ -3,7 +3,7 @@
 		<div class="stats ui-panel" v-for="stat in stats" :key="stat.name">
 			<div class="flex-item">
 				<div class="name main">{{ getName(stat) }}</div>
-				<button class="copy main hover" type="button" @click="copyRoll(stat)">
+				<button class="copy main hover" type="button" @click="rollSkill(stat)">
 					{{ getDice(stat) }}
 				</button>
 			</div>
@@ -24,7 +24,7 @@
 						>
 							<span>{{ getName(skill) }}</span>
 						</button>
-						<button class="copy hover" type="button" @click="copyRoll(stat, skill)">
+						<button class="copy hover" type="button" @click="rollSkill(stat, skill)">
 							{{ getDice(stat, skill) }}
 						</button>
 					</li>
@@ -37,10 +37,9 @@
 </template>
 
 <script>
-import { reactive } from "vue";
+import { inject, reactive } from "vue";
 import StatInfo from "./StatInfo";
-import { copyToClipboard } from "@/utils/clipboard";
-import { formatDice, getRollCommand } from "@/utils/dice";
+import { formatDice, getDiceParts, rollDiceKey } from "@/utils/dice";
 import { tUi } from "@/utils/uiText";
 
 export default {
@@ -54,6 +53,7 @@ export default {
 		},
 	},
 	setup() {
+		const rollDice = inject(rollDiceKey);
 		const data = reactive({
 			currentSkill: "",
 			currentStat: "",
@@ -83,9 +83,10 @@ export default {
 			data.currentStat = stat;
 		}
 
-		const copyRoll = (stat, skill) => {
-			copyToClipboard(getRollCommand(stat, skill));
-		};
+		function rollSkill(stat, skill) {
+			const { dice, pips } = getDiceParts(stat, skill);
+			rollDice(dice, pips, getName(skill || stat));
+		}
 
 		return {
 			data,
@@ -94,7 +95,7 @@ export default {
 			getSkills,
 			getSuffix,
 			selectSkill,
-			copyRoll,
+			rollSkill,
 			t: tUi,
 		};
 	},

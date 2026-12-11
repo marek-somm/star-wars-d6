@@ -52,7 +52,6 @@
 				</select>
 				<CharacterPdfExport :character="selectedCharacter" :character-name="selectedCharacter.name" />
 			</template>
-			<template #tools><Dicer /></template>
 		</Navbar>
 		<ForceWiki v-else-if="data.view === 'wiki'" />
 		<Rulebook v-else-if="data.view === 'rules'" />
@@ -64,7 +63,6 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive } from "vue";
 import { characters, getCharacterById } from "@/assets/characters";
 import CharacterPdfExport from "./CharacterPdfExport.vue";
-import Dicer from "./Dicer.vue";
 import Navbar from "./Navbar.vue";
 import PowerLanguageToggle from "./PowerLanguageToggle.vue";
 import { tUi } from "@/utils/uiText";
@@ -80,7 +78,6 @@ export default {
 	components: {
 		CampaignTimeline,
 		CharacterPdfExport,
-		Dicer,
 		ForceWiki,
 		Navbar,
 		PowerLanguageToggle,

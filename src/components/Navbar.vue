@@ -23,7 +23,7 @@
 				<div class="force-stats">
 					<p v-for="forceSkill in forceSkillButtons" :key="forceSkill.power">
 						<span>{{ forceSkill.label }}</span>
-						<button class="force-copy ui-button is-cyan" type="button" @click="copyForceRoll(forceSkill.power)">
+						<button class="force-roll ui-button is-cyan" type="button" @click="rollForceSkill(forceSkill.power)">
 							{{ forceSkill.dice }}
 						</button>
 					</p>
@@ -46,7 +46,7 @@
 				<p><span>{{ t("ui.sheet.spentPoints") }}</span>{{ characterPoints.spent }}</p>
 			</section>
 		</div>
-		<slot name="tools" />
+		<Dicer ref="dicer" />
 		<main class="content-shell">
 			<Stats class="content-item" v-show="data.stats" :stats="character.stats" />
 			<Background class="content-item" v-show="data.background" :family="character.family" />
@@ -58,15 +58,15 @@
 </template>
 
 <script>
-import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from "vue";
 import { characters } from "@/assets/characters";
+import Dicer from "./Dicer.vue";
 import Stats from "./CharacterSheet/Stats/Stats";
 import Background from "./CharacterSheet/Background";
 import Powers from "./CharacterSheet/Powers/Powers";
 import zebronPortrait from "@/assets/timeline-sketches/zebron-kebino.webp";
 
-import { copyToClipboard } from "@/utils/clipboard";
-import { formatDiceParts, getRollCommandFromDice } from "@/utils/dice";
+import { formatDiceParts, rollDiceKey } from "@/utils/dice";
 import { readNumber, writeNumber } from "@/utils/storage";
 import { powerLanguageState } from "@/utils/powerLanguage";
 import { tUi } from "@/utils/uiText";
@@ -103,6 +103,7 @@ function setSheetHash(section) {
 
 export default {
 	components: {
+		Dicer,
 		Stats,
 		Background,
 		Powers,
@@ -115,6 +116,12 @@ export default {
 		},
 	},
 	setup(props) {
+		const dicer = ref(null);
+		function rollDice(dice, pips, reason) {
+			return dicer.value?.rollDice(dice, pips, reason);
+		}
+		provide(rollDiceKey, rollDice);
+
 		const data = reactive({
 			stats: true,
 			powers: false,
@@ -191,10 +198,10 @@ export default {
 			writeNumber(getTemporaryForceStorageKey(props.character), value);
 		}
 
-		function copyForceRoll(power) {
+		function rollForceSkill(power) {
 			const stat = characterForceStats.value[power] || {};
 			const label = tUi(`ui.powers.${power}`);
-			copyToClipboard(getRollCommandFromDice(stat.dice, stat.pips, label));
+			rollDice(stat.dice, stat.pips, label);
 		}
 
 		function getTemporaryForceStorageKey(character) {
@@ -234,7 +241,8 @@ export default {
 			showBackground,
 			showSection,
 			t: tUi,
-			copyForceRoll,
+			dicer,
+			rollForceSkill,
 			addTemporaryForce,
 			removeTemporaryForce,
 			force_temp
@@ -385,7 +393,7 @@ export default {
 }
 
 .number-button,
-.force-copy {
+.force-roll {
 	min-height: 1.8rem;
 	min-width: 1.8rem;
 	padding: 0.15rem 0.38rem;
@@ -448,7 +456,7 @@ export default {
 	}
 
 	.number-button,
-	.force-copy {
+	.force-roll {
 		min-width: 2.1rem;
 		min-height: 2.1rem;
 	}

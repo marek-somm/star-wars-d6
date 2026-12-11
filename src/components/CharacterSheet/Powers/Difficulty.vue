@@ -3,14 +3,14 @@
 		<details class="power" v-for="(group, index) in difficultyGroups" :key="group.key || index" v-disclosure-motion open>
 			<summary class="title">
 				<span class="name">{{ getGroupPowerLabel(group.powers) }}</span>
-				<span class="force-rolls" v-if="showForceRolls">
+				<span class="force-rolls" v-if="showForceRolls && rollDice">
 					<button
 						class="force-roll ui-button"
 						type="button"
 						v-for="power in group.powers"
 						:key="power"
 						:title="getForceRollTitle(power)"
-						@click.stop.prevent="copyForceRoll(power)"
+						@click.stop.prevent="rollForceSkill(power)"
 					>
 						{{ getPowerName(power) }} {{ getAdjustedForceDice(power) }}
 					</button>
@@ -193,11 +193,11 @@ import { characters } from "@/assets/characters";
 import { sanitizeHtml } from "@/utils/html";
 import DetailPopover from "@/components/shared/DetailPopover.vue";
 import { defaultPowerLanguage, getForcePowerSkillName, getForcePowerText } from "@/assets/power_data";
-import { copyToClipboard } from "@/utils/clipboard";
-import { formatDiceParts, getRollCommandFromDice } from "@/utils/dice";
+import { formatDiceParts, rollDiceKey } from "@/utils/dice";
 
 export default {
 	components: { DetailPopover },
+	inject: { rollDice: { from: rollDiceKey, default: null } },
 	props: {
 		skill: {
 			required: true,
@@ -304,12 +304,12 @@ export default {
 		getForceRollTitle(power) {
 			const penalty = this.getForceSkillPenalty();
 			const penaltyText = penalty > 0 ? ` (-${penalty}D)` : "";
-			return `Copy ${this.getPowerName(power)} roll${penaltyText}`;
+			return this.t("ui.dicer.rollFor", { name: this.getPowerName(power) }) + penaltyText;
 		},
 
-		copyForceRoll(power) {
+		rollForceSkill(power) {
 			const { dice, pips } = this.getAdjustedForceParts(power);
-			copyToClipboard(getRollCommandFromDice(dice, pips, `${this.skill.name} - ${this.getPowerName(power)}`));
+			this.rollDice(dice, pips, `${this.skill.name} - ${this.getPowerName(power)}`);
 		},
 
 		hasIncreasedDifficulty(difficulty = {}) {

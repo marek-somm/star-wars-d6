@@ -12,7 +12,7 @@
 				</div>
 			</div>
 
-			<button class="dice-button" type="button" @click="copyRoll(stat, skill)">
+			<button class="dice-button" type="button" @click="rollSkill">
 				{{ getDice(stat, skill) }}
 			</button>
 		</header>
@@ -62,8 +62,7 @@
 
 <script>
 import { defineAsyncComponent } from "vue";
-import { copyToClipboard } from "@/utils/clipboard";
-import { formatDice, getRollCommand } from "@/utils/dice";
+import { formatDice, getDiceParts, rollDiceKey } from "@/utils/dice";
 import { formatRuleRichText } from "@/utils/ruleContent";
 import { getBlockKey } from "@/utils/rules";
 import { tUi } from "@/utils/uiText";
@@ -73,6 +72,7 @@ import {
 } from "@/utils/rulebookSkills";
 
 export default {
+	inject: { rollDice: { from: rollDiceKey } },
 	components: {
 		RuleContentBlock: defineAsyncComponent(() => import("@/components/RuleContentBlock.vue")),
 	},
@@ -173,8 +173,9 @@ export default {
 			return formatDice(stat, skill);
 		},
 
-		copyRoll(stat, skill) {
-			copyToClipboard(getRollCommand(stat, skill));
+		rollSkill() {
+			const { dice, pips } = getDiceParts(this.stat, this.skill);
+			this.rollDice(dice, pips, this.skillName);
 		},
 	},
 };

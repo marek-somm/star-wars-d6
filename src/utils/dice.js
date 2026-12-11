@@ -1,3 +1,5 @@
+export const rollDiceKey = Symbol("rollDice");
+
 function toNumber(value) {
 	const number = Number(value);
 	return Number.isFinite(number) ? number : 0;
@@ -47,4 +49,29 @@ export function getRollCommandFromDice(diceValue, pipsValue = 0, comment = "") {
 	const label = formatDiceParts(dice, pips);
 
 	return `${prefix}1d6ie6${pipsText} !${comment} (${label})`;
+}
+
+export const MAX_LOCAL_ROLL_DICE = 1000;
+
+export function rollD6Pool(diceValue, pipsValue) {
+	const { dice, pips } = normalizeDiceParts(diceValue, pipsValue, 1);
+	if (dice > MAX_LOCAL_ROLL_DICE) return null;
+
+	const rollDie = () => Math.floor(Math.random() * 6) + 1;
+	const regular = Array.from({ length: dice - 1 }, rollDie);
+	const wild = [];
+	let wildValue;
+	do {
+		wildValue = rollDie();
+		wild.push(wildValue);
+	} while (wildValue === 6);
+
+	const regularTotal = regular.reduce((sum, value) => sum + value, 0);
+	const wildTotal = wild.reduce((sum, value) => sum + value, 0);
+	const deductions = wild[0] === 1 ? [1] : [];
+	if (deductions.length && regular.length) deductions.push(Math.max(...regular));
+	const penalty = deductions.reduce((sum, value) => sum + value, 0);
+	const totalBeforeMinimum = regularTotal + wildTotal + pips - penalty;
+	const total = Math.max(1, totalBeforeMinimum);
+	return { notation: formatDiceParts(dice, pips), pips, regular, wild, deductions, totalBeforeMinimum, total };
 }
