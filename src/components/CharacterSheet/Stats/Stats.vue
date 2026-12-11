@@ -3,9 +3,7 @@
 		<div class="stats ui-panel" v-for="stat in stats" :key="stat.name">
 			<div class="flex-item">
 				<div class="name main">{{ getName(stat) }}</div>
-				<button class="copy main hover" type="button" @click="rollSkill(stat)">
-					{{ getDice(stat) }}
-				</button>
+				<DiceActions :name="getName(stat)" :label="getDice(stat)" :command="getRollCommand(stat)" @roll="rollSkill(stat)" />
 			</div>
 			<div class="skills" v-if="getSkills(stat).length">
 				<ul class="list">
@@ -24,9 +22,8 @@
 						>
 							<span>{{ getName(skill) }}</span>
 						</button>
-						<button class="copy hover" type="button" @click="rollSkill(stat, skill)">
-							{{ getDice(stat, skill) }}
-						</button>
+						<DiceActions class="skill-actions" :name="getName(skill)" :label="getDice(stat, skill)"
+							:command="getRollCommand(stat, skill)" @roll="rollSkill(stat, skill)" />
 					</li>
 				</ul>
 			</div>
@@ -38,12 +35,14 @@
 
 <script>
 import { inject, reactive } from "vue";
+import DiceActions from "@/components/DiceActions.vue";
 import StatInfo from "./StatInfo";
-import { formatDice, getDiceParts, rollDiceKey } from "@/utils/dice";
+import { formatDice, getDiceParts, getRollCommand, rollDiceKey } from "@/utils/dice";
 import { tUi } from "@/utils/uiText";
 
 export default {
 	components: {
+		DiceActions,
 		StatInfo
 	},
 	props: {
@@ -75,7 +74,7 @@ export default {
 		}
 
 		function getName(skill) {
-			return `${skill.name} ${getSuffix(skill)}`;
+			return `${skill.name} ${getSuffix(skill)}`.trim();
 		}
 
 		function selectSkill(stat, skill) {
@@ -92,6 +91,7 @@ export default {
 			data,
 			getName,
 			getDice,
+			getRollCommand,
 			getSkills,
 			getSuffix,
 			selectSkill,
@@ -143,17 +143,6 @@ export default {
 			background: transparent;
 			text-align: left;
 			font: inherit;
-		}
-
-		.copy {
-			width: max-content;
-			min-height: 1.7rem;
-			border: 1px solid rgba(103, 213, 200, 0.28);
-			border-radius: var(--radius-sm);
-			background: rgba(103, 213, 200, 0.09);
-			color: var(--color-cyan);
-			font-weight: 900;
-			padding: 0.18rem 0.45rem;
 		}
 
 		.hover {
@@ -248,7 +237,7 @@ export default {
 						}
 					}
 
-					.copy {
+					.skill-actions {
 						justify-self: end;
 					}
 				}
@@ -281,10 +270,6 @@ export default {
 
 		.stats {
 			padding: 0.85rem;
-
-			.copy {
-				min-height: 2.35rem;
-			}
 
 			.skills {
 				.list {

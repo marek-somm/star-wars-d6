@@ -4,16 +4,15 @@
 			<summary class="title">
 				<span class="name">{{ getGroupPowerLabel(group.powers) }}</span>
 				<span class="force-rolls" v-if="showForceRolls && rollDice">
-					<button
-						class="force-roll ui-button"
-						type="button"
+					<DiceActions
 						v-for="power in group.powers"
 						:key="power"
-						:title="getForceRollTitle(power)"
-						@click.stop.prevent="rollForceSkill(power)"
-					>
-						{{ getPowerName(power) }} {{ getAdjustedForceDice(power) }}
-					</button>
+						:name="getPowerName(power)"
+						:label="`${getPowerName(power)} ${getAdjustedForceDice(power)}`"
+						:roll-title="getForceRollTitle(power)"
+						:command="getForceRollCommand(power)"
+						@roll="rollForceSkill(power)"
+					/>
 				</span>
 				<span class="summary-badges">
 					<span class="summary-badge-group" v-for="(item, itemIndex) in group.difficulty.level"
@@ -191,12 +190,13 @@
 import { Skill } from '../../../assets/powers';
 import { characters } from "@/assets/characters";
 import { sanitizeHtml } from "@/utils/html";
+import DiceActions from "@/components/DiceActions.vue";
 import DetailPopover from "@/components/shared/DetailPopover.vue";
 import { defaultPowerLanguage, getForcePowerSkillName, getForcePowerText } from "@/assets/power_data";
-import { formatDiceParts, rollDiceKey } from "@/utils/dice";
+import { formatDiceParts, getRollCommandFromDice, rollDiceKey } from "@/utils/dice";
 
 export default {
-	components: { DetailPopover },
+	components: { DiceActions, DetailPopover },
 	inject: { rollDice: { from: rollDiceKey, default: null } },
 	props: {
 		skill: {
@@ -305,6 +305,11 @@ export default {
 			const penalty = this.getForceSkillPenalty();
 			const penaltyText = penalty > 0 ? ` (-${penalty}D)` : "";
 			return this.t("ui.dicer.rollFor", { name: this.getPowerName(power) }) + penaltyText;
+		},
+
+		getForceRollCommand(power) {
+			const { dice, pips } = this.getAdjustedForceParts(power);
+			return getRollCommandFromDice(dice, pips, `${this.skill.name} - ${this.getPowerName(power)}`);
 		},
 
 		rollForceSkill(power) {
@@ -779,22 +784,6 @@ export default {
 				flex-wrap: wrap;
 				gap: 0.35rem;
 				align-items: center;
-			}
-
-			.force-roll {
-				min-height: 1.75rem;
-				padding: 0.18rem 0.48rem;
-				border: 1px solid rgba(103, 213, 200, 0.28);
-				border-radius: var(--radius-sm);
-				background: rgba(103, 213, 200, 0.09);
-				color: var(--color-cyan);
-				font-size: 0.76rem;
-				font-weight: 900;
-
-				&:hover {
-					border-color: var(--color-accent);
-					color: var(--color-accent);
-				}
 			}
 
 			.summary-badges {

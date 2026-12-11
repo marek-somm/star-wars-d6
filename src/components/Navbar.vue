@@ -23,9 +23,8 @@
 				<div class="force-stats">
 					<p v-for="forceSkill in forceSkillButtons" :key="forceSkill.power">
 						<span>{{ forceSkill.label }}</span>
-						<button class="force-roll ui-button is-cyan" type="button" @click="rollForceSkill(forceSkill.power)">
-							{{ forceSkill.dice }}
-						</button>
+						<DiceActions class="force-actions" :name="forceSkill.label" :label="forceSkill.dice"
+							:command="forceSkill.command" @roll="rollForceSkill(forceSkill.power)" />
 					</p>
 				</div>
 				<div class="points">
@@ -61,12 +60,13 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from "vue";
 import { characters } from "@/assets/characters";
 import Dicer from "./Dicer.vue";
+import DiceActions from "./DiceActions.vue";
 import Stats from "./CharacterSheet/Stats/Stats";
 import Background from "./CharacterSheet/Background";
 import Powers from "./CharacterSheet/Powers/Powers";
 import zebronPortrait from "@/assets/timeline-sketches/zebron-kebino.webp";
 
-import { formatDiceParts, rollDiceKey } from "@/utils/dice";
+import { formatDiceParts, getRollCommandFromDice, rollDiceKey } from "@/utils/dice";
 import { readNumber, writeNumber } from "@/utils/storage";
 import { powerLanguageState } from "@/utils/powerLanguage";
 import { tUi } from "@/utils/uiText";
@@ -104,6 +104,7 @@ function setSheetHash(section) {
 export default {
 	components: {
 		Dicer,
+		DiceActions,
 		Stats,
 		Background,
 		Powers,
@@ -135,11 +136,16 @@ export default {
 			props.character?.createPowerProfile?.(powerLanguageState.language)?.getPowerLabels?.() || []
 		);
 		const forceSkillButtons = computed(() =>
-			FORCE_SKILL_BUTTONS.map((entry) => ({
-				...entry,
-				label: tUi(`ui.powers.${entry.power}`),
-				dice: formatDiceParts(characterForceStats.value[entry.power]?.dice || 0, characterForceStats.value[entry.power]?.pips || 0),
-			}))
+			FORCE_SKILL_BUTTONS.map(({ power }) => {
+				const { dice = 0, pips = 0 } = characterForceStats.value[power] || {};
+				const label = tUi(`ui.powers.${power}`);
+				return {
+					power,
+					label,
+					dice: formatDiceParts(dice, pips),
+					command: getRollCommandFromDice(dice, pips, label),
+				};
+			})
 		);
 
 		const force_temp = ref(loadTemporaryForcePoints(props.character));
@@ -392,8 +398,13 @@ export default {
 	}
 }
 
-.number-button,
-.force-roll {
+.force-actions {
+	--dice-action-padding: 0.27rem;
+	--dice-copy-width: 2rem;
+	--dice-roll-width: 0px;
+}
+
+.number-button {
 	min-height: 1.8rem;
 	min-width: 1.8rem;
 	padding: 0.15rem 0.38rem;
@@ -455,8 +466,7 @@ export default {
 		border-top: 1px solid var(--color-rule);
 	}
 
-	.number-button,
-	.force-roll {
+	.number-button {
 		min-width: 2.1rem;
 		min-height: 2.1rem;
 	}

@@ -24,13 +24,13 @@ export async function copyToClipboard(value) {
 	el.style.position = "fixed";
 	el.style.opacity = "0";
 	document.body.appendChild(el);
-	el.select();
-	const copied = document.execCommand("copy");
-	document.body.removeChild(el);
-
-	if (activeElement && typeof activeElement.focus === "function") {
-		activeElement.focus();
+	try {
+		el.select();
+		return document.execCommand?.("copy") ?? false;
+	} catch {
+		return false;
+	} finally {
+		el.remove();
+		activeElement?.focus?.({ preventScroll: true });
 	}
-
-	return copied;
 }

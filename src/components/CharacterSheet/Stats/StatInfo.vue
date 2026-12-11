@@ -12,9 +12,8 @@
 				</div>
 			</div>
 
-			<button class="dice-button" type="button" @click="rollSkill">
-				{{ getDice(stat, skill) }}
-			</button>
+			<DiceActions class="skill-actions" :name="skillName" :label="getDice(stat, skill)"
+				:command="getRollCommand(stat, skill)" @roll="rollSkill" />
 		</header>
 
 		<section class="rulebook-summary" v-if="rulebookSkill">
@@ -62,7 +61,8 @@
 
 <script>
 import { defineAsyncComponent } from "vue";
-import { formatDice, getDiceParts, rollDiceKey } from "@/utils/dice";
+import DiceActions from "@/components/DiceActions.vue";
+import { formatDice, getDiceParts, getRollCommand, rollDiceKey } from "@/utils/dice";
 import { formatRuleRichText } from "@/utils/ruleContent";
 import { getBlockKey } from "@/utils/rules";
 import { tUi } from "@/utils/uiText";
@@ -74,6 +74,7 @@ import {
 export default {
 	inject: { rollDice: { from: rollDiceKey } },
 	components: {
+		DiceActions,
 		RuleContentBlock: defineAsyncComponent(() => import("@/components/RuleContentBlock.vue")),
 	},
 	props: {
@@ -162,6 +163,7 @@ export default {
 	methods: {
 		t: tUi,
 		getBlockKey,
+		getRollCommand,
 
 		getSuffix(skill) {
 			if (skill?.spez) return "(s)";
@@ -234,27 +236,10 @@ export default {
 	color: #f29a7f;
 }
 
-.dice-button {
-	min-width: 4.4rem;
-	min-height: 2.65rem;
-	border: 1px solid rgba(103, 213, 200, 0.34);
-	border-radius: var(--radius-sm);
-	background: rgba(103, 213, 200, 0.1);
-	color: var(--color-cyan);
-	font: inherit;
-	font-size: 1.15rem;
-	font-weight: 900;
-	cursor: pointer;
-	transition:
-		border-color 0.2s ease,
-		background 0.2s ease,
-		color 0.2s ease;
-
-	&:hover {
-		border-color: var(--color-accent);
-		background: rgba(242, 193, 78, 0.12);
-		color: var(--color-accent);
-	}
+.skill-actions {
+	--dice-action-height: 2.55rem;
+	--dice-action-text: 1rem;
+	--dice-roll-width: 4.15rem;
 }
 
 .rulebook-summary {
@@ -391,9 +376,8 @@ export default {
 		gap: 0.75rem;
 	}
 
-	.dice-button {
-		width: fit-content;
-		min-height: 2.5rem;
+	.skill-actions {
+		justify-self: start;
 	}
 
 	.source-strip {

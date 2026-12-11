@@ -33,9 +33,8 @@
 				:placeholder="t('ui.dicer.reasonPlaceholder')"
 				:aria-label="t('ui.dicer.reasonAria')"
 			/>
-			<button class="generate ui-button" type="submit" :aria-disabled="rolling">
-				{{ t(rolling ? "ui.dicer.rolling" : "ui.dicer.roll") }}
-			</button>
+			<DiceActions class="dicer-actions" submit :rolling="rolling" :label="t(rolling ? 'ui.dicer.rolling' : 'ui.dicer.roll')"
+				:command="getRollCommandFromDice(generate.dice, generate.pips, generate.comment)" />
 		</form>
 		<p v-if="tooManyDice" class="roll-error" role="alert">
 			{{ t("ui.dicer.tooManyDice", { max: MAX_LOCAL_ROLL_DICE }) }}
@@ -67,7 +66,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref } from "vue";
 import D6Die from "./D6Die.vue";
-import { MAX_LOCAL_ROLL_DICE, rollD6Pool } from "@/utils/dice";
+import DiceActions from "./DiceActions.vue";
+import { getRollCommandFromDice, MAX_LOCAL_ROLL_DICE, rollD6Pool } from "@/utils/dice";
 import { createDiceSound } from "@/utils/diceSound";
 import { tUi as t } from "@/utils/uiText";
 
@@ -200,25 +200,12 @@ onBeforeUnmount(() => {
 		.comment {
 			width: min(14rem, 48vw);
 		}
-
-		.generate {
-			min-width: 6.2rem;
-			min-height: 2.25rem;
-			border: 1px solid rgba(242, 193, 78, 0.55);
-			background: var(--color-accent);
-			color: var(--color-on-accent);
-			padding: 0.35rem 0.85rem;
-
-			&:hover {
-				background: #ffd56a;
-				color: var(--color-on-accent);
-			}
-
-			&[aria-disabled="true"] {
-				cursor: wait;
-			}
-		}
 	}
+}
+
+.dicer-actions {
+	--dice-action-height: 2.25rem;
+	--dice-action-text: 0.89rem;
 }
 
 @media (max-width: 640px) {
@@ -227,50 +214,35 @@ onBeforeUnmount(() => {
 
 		.generator {
 			display: grid;
-			grid-template-columns: 3.4rem auto 3.4rem minmax(8rem, 1fr) auto;
+			grid-template-columns: 3.15rem max-content 3.15rem minmax(0, 1fr);
 			align-items: center;
-			justify-content: stretch;
 			width: 100%;
 
-			input,
-			.generate {
+			input {
+				min-width: 0;
 				min-height: 2.75rem;
 			}
 
+			.dice,
+			.pips,
 			.comment {
 				width: 100%;
 			}
 		}
+	}
+
+	.dicer-actions {
+		--dice-action-height: 2.75rem;
+		grid-column: 1 / -1;
 	}
 }
 
 @media (max-width: 430px) {
 	.dicer--container {
 		padding: 0.8rem;
-
-		.generator {
-			align-items: stretch;
-			grid-template-columns: 3.15rem max-content 3.15rem minmax(0, 1fr);
-
-			.dice,
-			.pips {
-				width: 100%;
-			}
-
-			.generate {
-				grid-column: 4;
-				grid-row: 1;
-				min-width: 0;
-				padding-inline: 0.25rem;
-			}
-
-			.comment {
-				grid-column: 1 / -1;
-				grid-row: 2;
-			}
-		}
 	}
 }
+
 .roll-error {
 	width: 100%;
 	margin: 0;
